@@ -1,60 +1,58 @@
 export interface User {
-  id: number;
-  username: string;
-  password: string;
-  role: string;
-  owner_token: string;
-  createdAt: string;
-  updatedAt: string;
+    id: number;
+    username: string;
+    email?: string;
 }
 
 export interface Admin {
-  id: number;
-  user_id: number;
-  name: string;
-  phone: string;
-  owner_token: string;
-  createdAt: string;
-  updatedAt: string;
-  user: User;
+    id: number;
+    name: string;
+    phone: string | null;
+    user: User;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export interface Customer {
-  id: number;
-  username: string;
-  user: User;
-  password: string;
-  name: string;
-  phone: string;
-  address: string;
-  customer_number: string;
-  tanggal_pendaftaran: string;
-  role: string;
-  owner_token: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Data {
-  id: number;
-  user_id: number;
-  username: string;
-  name: string;
-  phone: string;
-  address: string;
-  customer_number: string;
-  owner_token: string;
-  createdAt: string;
-  updatedAt: string;
+    id: number;
+    name: string;
+    phone: string | null;
+    address: string | null;
+    customer_number: string;
+    service_id: number | null;
+    user: User;
+    service?: Services;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface Services {
-  id: number;
-  name: string;
-  min_usage: number;
-  max_usage: number;
-  price: number;
-  owner_token: string;
-  createdAt: string;
-  updatedAt: string;
+    id: number;
+    name: string;
+    min_usage: number;
+    max_usage: number;
+    price: number;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface Bill {
+    id: number;
+    customer_id: number;
+    customer?: {
+        id: number;
+        name: string;
+        customer_number: string;
+    };
+    measurement_number: string;
+    month: number;
+    year: number;
+    usage_value: number;
+    price?: number;
+    total_amount?: number;
+    status: "paid" | "unpaid" | "overdue";
+    payment_date?: string;
+    payment_method?: string;
+    createdAt?: string;
+    updatedAt?: string;
 }

@@ -23,7 +23,7 @@ export const items = [
   },
   {
     title: "Admin Data",
-    url: "#",
+    url: "/admin/data",
     icon: User,
   },
   {

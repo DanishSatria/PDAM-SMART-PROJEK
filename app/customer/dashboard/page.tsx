@@ -1,89 +1,46 @@
-import { Customer } from "@/app/types";
+import { Metadata } from "next";
 import { getCookies } from "@/lib/server-cookie";
+import { Customer, Bill } from "@/app/types";
 
-type ResultData = {
-    success: boolean,
-    data: Customer,
-    message: string,
+export const metadata: Metadata = {
+    title: "Dashboard - Customer",
+};
+
+async function getCustomer(): Promise<Customer | null> {
+    const token = await getCookies("accessToken");
+    if (!token) return null;
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API_URL}/customers/me`, {
+        headers: {
+            "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    const data = await res.json();
+    if (data.success) return data.data;
+    return null;
 }
 
-async function getCustomerProfile()
-    : Promise<Customer | null> {
-    try {
-        const token = await getCookies('accessToken');
-        const url = `${process.env.NEXT_PUBLIC_BASE_API_URL}/customers/me`
-        const response = await fetch(
-            url,
-            {
-                method: `GET`,
-                headers: {
-                    "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
-                    "Authorization": `Bearer ${token}`,
-                }
-            }
-        )
-        // ambil data response nya
-        const responseData: ResultData =
-            await response.json()
-
-        if (!response.ok) {
-            console.log(responseData.message)
-            return null
-        }
-
-        return responseData.data
-
-    } catch (error) {
-        console.log(error)
-        return null
-    }
+async function getRecentBills(customerId: number): Promise<Bill[]> {
+    const token = await getCookies("accessToken");
+    const url = `${process.env.NEXT_PUBLIC_BASE_API_URL}/bills?customer_id=${customerId}&limit=5&page=1`;
+    const res = await fetch(url, {
+        headers: {
+            "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    const data = await res.json();
+    return data.success ? data.data : [];
 }
 
-export default async function CustomerProfilePage() {
-    const customerData = await getCustomerProfile()
-    if (customerData == null) {
-        return (
-            <div className="w-full p-5">
-                Sorry, customer data does not exist.
-            </div>
-        )
+export default async function CustomerDashboardPage() {
+    const customer = await getCustomer();
+    let recentBills: Bill[] = [];
+    let totalUnpaid = 0;
+    let totalAmount = 0;
+    if (customer) {
+        recentBills = await getRecentBills(customer.id);
+        totalUnpaid = recentBills.filter(b => b.status !== "paid").length;
+        totalAmount = recentBills.reduce((sum, b) => sum + (b.total_amount || 0), 0);
     }
-    return (
-        <div className="w-full p-5">
-            <div className="w-full p-5 bg-sky-50 rounded">
-                <h1 className="font-bold text-sky-500 text-xl">
-                    Customer Profile
-                </h1>
-                <table>
-                    <tbody>
-                        <tr>
-                            <td className="p-2">Name</td>
-                            <td className="p-2">:{customerData.name}</td>
-                        </tr>
-                        <tr>
-                            <td className="p-2">Username</td>
-                            <td className="p-2">:{customerData.user.username}</td>
-                        </tr>
-                        <tr>
-                            <td className="p-2">Phone</td>
-                            <td className="p-2">:{customerData.phone}</td>
-                        </tr>
-                        <tr>
-                            <td className="p-2">Address</td>
-                            <td className="p-2">:{customerData.address}</td>
-                        </tr>
-                        <tr>
-                            <td className="p-2">Nomor Pelanggan</td>
-                            <td className="p-2">:{customerData.customer_number}</td>
-                        </tr>
-                        <tr>
-                            <td className="p-2">Tanggal Pendaftaran</td>
-                            <td className="p-2">:{new Date(customerData.createdAt).toLocaleDateString('id-ID')}</td>
-                        </tr>
-
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    )
 }

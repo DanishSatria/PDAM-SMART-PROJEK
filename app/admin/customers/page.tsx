@@ -1,10 +1,12 @@
 import { Customer, Services } from "@/app/types";
-import { Button } from "@/components/ui/button";
 import { getCookies } from "@/lib/server-cookie";
-import { get } from "http";
-import { url } from "inspector/promises";
 import AddCustomer from "./add";
-
+import EditCustomer from "./edit";
+import DeleteCustomer from "./delete";
+import ResetPasswordCustomer from "./reset-password";
+import Search from "@/components/search";
+import Pagination from "@/components/pagination";
+import { Droplet, Phone, MapPin, Hash, Package, Users } from "lucide-react";
 
 type ResultData = {
     success: boolean,
@@ -24,31 +26,18 @@ async function getCustomers(page: number, quantity: number, search: string): Pro
     try {
         const token = await getCookies('accessToken');
         const url = `${process.env.NEXT_PUBLIC_BASE_API_URL}/customers?page=${page}&quantity=${quantity}&search=${search}`;
-
-        const response = await fetch(
-            url,
-            {
-                method: "GET",
-                headers: {
-                    "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
-                    "Authorization": `Bearer  ${token}`,
-                },
-                cache: "no-store",
-            });
-
-        const responseData: ResultData =
-            await response.json();
-
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
+                "Authorization": `Bearer  ${token}`,
+            },
+            cache: "no-store",
+        });
+        const responseData: ResultData = await response.json();
         if (!response.ok) {
-            console.log(responseData.message);
-            return {
-                success: responseData?.success,
-                data: [],
-                message: responseData.message,
-                count: 0,
-            };
+            return { success: false, data: [], message: responseData.message, count: 0 };
         }
-
         return {
             success: responseData.success,
             data: responseData.data,
@@ -56,43 +45,26 @@ async function getCustomers(page: number, quantity: number, search: string): Pro
             count: responseData.count,
         }
     } catch (error) {
-        console.log(error);
-        return {
-            success: false,
-            data: [],
-            message: "Failed to fetch services",
-            count: 0,
-        }
+        return { success: false, data: [], message: "Failed to fetch customers", count: 0 }
     }
 }
-async function getServices()
-    : Promise<Services[]> {
+
+async function getServices(): Promise<Services[]> {
     try {
         const token = await getCookies('accessToken');
         const url = `${process.env.NEXT_PUBLIC_BASE_API_URL}/services?quantity=100`;
-
-        const response = await fetch(
-            url,
-            {
-                method: "GET",
-                headers: {
-                    "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
-                    "Authorization": `Bearer  ${token}`,
-                },
-                cache: "no-store",
-            });
-
-        const responseData: ServiceData =
-            await response.json();
-
-        if (!response.ok) {
-            console.log(responseData.message);
-            return [];
-        }
-
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
+                "Authorization": `Bearer  ${token}`,
+            },
+            cache: "no-store",
+        });
+        const responseData: ServiceData = await response.json();
+        if (!response.ok) return [];
         return responseData.data;
     } catch (error) {
-        console.log(error);
         return [];
     }
 }
@@ -104,42 +76,107 @@ type Props = {
         search?: string,
     }>
 }
+
 export default async function CustomersPage(prop: Props) {
-    const page = (await prop.searchParams)?.page || 1
-    const quantity = (await prop.searchParams)?.quantity || 5
-    const search = (await prop.searchParams)?.search || ""
-    const { count: counts, data: customers } = await getCustomers(page, quantity, search);
+    const page = (await prop.searchParams)?.page || 1;
+    const quantity = (await prop.searchParams)?.quantity || 5;
+    const search = (await prop.searchParams)?.search || "";
+    const { count: counts, data: customers } = await getCustomers(Number(page), Number(quantity), search);
     const services = await getServices();
 
     return (
-        <div>
-            <div className="m-2 bg-white rounded-lg p-3 border-t-4 border-t-primary shadow-md">
-                <h4 className="text-xl font-bold mb-2">Customer Data</h4>
-                <p className="text-sm text-slate-500 mb-4">
-                    This Page displays customers data, view details, search, and manage service items by adding, editing, or deleting them. You can also view the total number of customers and navigate through pages of customer data.</p>
-                <div className="flex justify-between items-center m-4">
-                    {/*search bar*/}
-                    <div className="flex items-center w-full max-w-md grow">
-                    </div>
-                    {/*add button*/}
-                    <div className="ml=4">
-                        <AddCustomer serviceData={services} />
+        <div className="min-h-screen bg-white">
+            {/* Header */}
+            <div className="border-b border-blue-100 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+                <div className="px-8 py-6">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-linear-to-br from-blue-500 to-blue-400 rounded-xl shadow-md shadow-blue-200">
+                            <Users className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-bold text-gray-900">Data Pelanggan</h1>
+                            <p className="text-sm text-gray-500 mt-1">Kelola data pelanggan PDAM Anda</p>
+                        </div>
                     </div>
                 </div>
             </div>
-            {
-                customers.length == 0 ? "Data customer tidak ada" :
-                    <div>
-                        {customers.map((customer) => (
-                            <div key={customer.id}>
-                                <h2> Nama: {customer.name}</h2>
-                                <p> customer_number: {customer.customer_number} </p>
-                                <p> No. Telp: {customer.phone || "-"}</p>
-                                <p> Alamat: {customer.address || "-"}</p>
-                            </div>
-                        ))}
+
+            {/* Main Content */}
+            <div className="p-8">
+                {/* Search and Add Section */}
+                <div className="bg-white border border-blue-100 rounded-2xl p-5 mb-6">
+                    <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
+                        <div className="w-full sm:w-96">
+                            <Search search={search} placeholder="Cari pelanggan..." />
+                        </div>
+                        <AddCustomer serviceData={services} />
                     </div>
-            }
+                </div>
+
+                {/* Customers List */}
+                <div className="bg-white border border-blue-100 rounded-2xl overflow-hidden">
+                    {customers.length == 0 ? (
+                        <div className="p-12 text-center">
+                            <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Users className="w-8 h-8 text-blue-400" />
+                            </div>
+                            <p className="text-gray-500">Belum Ada Data Pelanggan</p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="divide-y divide-blue-100">
+                                {customers.map((customer) => (
+                                    <div key={customer.id} className="p-6 hover:bg-blue-50/30 transition-colors">
+                                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                            {/* Customer Info */}
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-3 mb-3">
+                                                    <div className="w-8 h-8 bg-linear-to-br from-blue-500 to-blue-400 rounded-lg flex items-center justify-center">
+                                                        <Droplet className="w-4 h-4 text-white" />
+                                                    </div>
+                                                    <h3 className="font-semibold text-gray-900">{customer.name}</h3>
+                                                </div>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Hash className="w-4 h-4 text-blue-400" />
+                                                        <span className="truncate">{customer.customer_number}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Phone className="w-4 h-4 text-blue-400" />
+                                                        <span>{customer.phone || "-"}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <MapPin className="w-4 h-4 text-blue-400" />
+                                                        <span className="truncate">{customer.address || "-"}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Package className="w-4 h-4 text-blue-400" />
+                                                        <span>{customer.service?.name || "-"}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Action Buttons */}
+                                            <div className="flex gap-2">
+                                                <EditCustomer customer={customer} serviceData={services} />
+                                                <ResetPasswordCustomer customerId={customer.id} customerName={customer.name} />
+                                                <DeleteCustomer customerId={customer.id} customerName={customer.name} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Pagination */}
+                            {counts > quantity && (
+                                <div className="p-4 border-t border-blue-100">
+                                    <Pagination count={counts} perPage={Number(quantity)} currentPage={Number(page)} />
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            </div>
         </div>
     )
 }

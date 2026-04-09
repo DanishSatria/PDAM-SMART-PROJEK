@@ -1,4 +1,4 @@
-"use client"; //tanda kalau dia client component
+"use client";
 
 import { getCookie } from "@/lib/client-cookies";
 import { FormEvent, useState } from "react";
@@ -15,23 +15,19 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Field, FieldGroup } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Package, DollarSign, Activity, TrendingUp, Plus } from "lucide-react";
 
 const AddService = () => {
     const router = useRouter()
     const [open, setOpen] = useState<boolean>(false)    
-    const [isShow, setIsShow] = useState<boolean>(false)
     const [name, setName] = useState<string>("")
     const [min_usage, setMinUsage] = useState<number>(0)
     const [max_usage, setMaxUsage] = useState<number>(0)
     const [price, setPrice] = useState<number>(0)
+    const [isLoading, setIsLoading] = useState<boolean>(false)
 
     const openModal = () => {
-        setOpen
-        alert("Modal Clicked")
-        setIsShow(true)
+        setOpen(true)
         setName("")
         setMinUsage(0)
         setMaxUsage(0)
@@ -41,9 +37,10 @@ const AddService = () => {
     const handleSubmit = async (e: FormEvent) => {
         try {
             e.preventDefault()
+            setIsLoading(true)
             const token = await getCookie('accessToken');
             const url = `${process.env.NEXT_PUBLIC_BASE_API_URL}/services`;
-            const playload = JSON.stringify({
+            const payload = JSON.stringify({
                 name,
                 min_usage,
                 max_usage,
@@ -54,15 +51,14 @@ const AddService = () => {
                 method: "POST",
                 headers: {
                     "APP-KEY": process.env.NEXT_PUBLIC_APP_KEY || "",
-                    "Authorization": `Bearer  ${token}`,
+                    "Authorization": `Bearer ${token}`,
                     "Content-Type": "application/json",
                 },
-                body: playload
+                body: payload
             })
 
             const result = await response.json()
             if (result?.success) {
-                setIsShow(false)
                 toast.success(result.message)
                 setOpen(false)
                 setTimeout(() => {
@@ -74,53 +70,139 @@ const AddService = () => {
 
         } catch (error) {
             console.log(error)
-            toast.error(`Sorry, something went wrong, ${error}`)
+            toast.error(`Sorry, something went wrong`)
+        } finally {
+            setIsLoading(false)
         }
     }
+    
     return (
-        <div>
-            <Dialog open= {open} onOpenChange={setOpen}>
-                <DialogTrigger asChild>
-                    <Button onClick={openModal} variant="default">Add Data Service</Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-sm">
-                    <form onSubmit={handleSubmit}>
-                        <DialogHeader>
-                            <DialogTitle>Add Service</DialogTitle>
-                            <DialogDescription>
-                                Make changes to your services here. Click save when you&apos;re
-                                done.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <FieldGroup>
-                            <Field>
-                                <Label htmlFor="name-1">Name</Label>
-                                <Input id="name-1" name="name" type="text" defaultValue="Service Name" value={name} onChange={(e) => setName(e.target.value)} />
-                            </Field>
-                            <Field>
-                                <Label htmlFor="username-1">Price</Label>
-                                <Input id="username-1" name="price" type="number" defaultValue="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
-                            </Field>
-                            <Field>
-                                <Label htmlFor="min_usage">Min Usage</Label>
-                                <Input id="min_usage" name="min_usage" type="number" defaultValue="0" value={min_usage} onChange={(e) => setMinUsage(Number(e.target.value))} />
-                            </Field>
-                            <Field>
-                                <Label htmlFor="max_usage">Max Usage</Label>
-                                <Input id="max_usage" name="max_usage" type="number" defaultValue="0" value={max_usage} onChange={(e) => setMaxUsage(Number(e.target.value))} />
-                            </Field>
-                        </FieldGroup>
-                        <DialogFooter>
-                            <DialogClose asChild>
-                                <Button variant="outline">Cancel</Button>
-                            </DialogClose>
-                            <Button type="submit">Save changes</Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button 
+                    onClick={openModal} 
+                    className="bg-gradient-to-r from-blue-600 to-blue-500 text-white px-6 py-2 rounded-xl 
+                             hover:from-blue-700 hover:to-blue-600 transition-all duration-300 
+                             transform hover:scale-105 hover:shadow-xl w-full sm:w-auto"
+                >
+                    <Plus className="w-4 h-4" />
+                    Tambah Layanan
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md glass-card border-0">
+                <form onSubmit={handleSubmit}>
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-blue-500 bg-clip-text text-transparent">
+                            Tambah Layanan Baru
+                        </DialogTitle>
+                        <DialogDescription className="text-gray-600">
+                            Isi formulir berikut untuk menambahkan layanan baru.
+                        </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4 my-4">
+                        {/* Service Name */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <Package className="w-4 h-4 text-blue-600" />
+                                Nama Layanan
+                            </label>
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                className="w-full p-3 bg-white/50 border border-blue-200 rounded-xl text-gray-900 
+                                         focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent
+                                         transition-all duration-300"
+                                placeholder="Contoh: Rumah Tangga, Industri, dll"
+                                required
+                            />
+                        </div>
 
+                        {/* Price */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <DollarSign className="w-4 h-4 text-blue-600" />
+                                Harga per m³ (Rp)
+                            </label>
+                            <input
+                                type="number"
+                                value={price}
+                                onChange={(e) => setPrice(Number(e.target.value))}
+                                className="w-full p-3 bg-white/50 border border-blue-200 rounded-xl text-gray-900 
+                                         focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent
+                                         transition-all duration-300"
+                                placeholder="Masukkan harga"
+                                min="0"
+                                required
+                            />
+                        </div>
+
+                        {/* Min Usage */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <Activity className="w-4 h-4 text-blue-600" />
+                                Pemakaian Minimum (m³)
+                            </label>
+                            <input
+                                type="number"
+                                value={min_usage}
+                                onChange={(e) => setMinUsage(Number(e.target.value))}
+                                className="w-full p-3 bg-white/50 border border-blue-200 rounded-xl text-gray-900 
+                                         focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent
+                                         transition-all duration-300"
+                                placeholder="Contoh: 0"
+                                min="0"
+                                required
+                            />
+                        </div>
+
+                        {/* Max Usage */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                <TrendingUp className="w-4 h-4 text-blue-600" />
+                                Pemakaian Maximum (m³)
+                            </label>
+                            <input
+                                type="number"
+                                value={max_usage}
+                                onChange={(e) => setMaxUsage(Number(e.target.value))}
+                                className="w-full p-3 bg-white/50 border border-blue-200 rounded-xl text-gray-900 
+                                         focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent
+                                         transition-all duration-300"
+                                placeholder="Contoh: 100"
+                                min="0"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <Button 
+                                variant="outline"
+                                className="border-blue-200 text-gray-700 hover:bg-blue-50 transition-all duration-300"
+                            >
+                                Batal
+                            </Button>
+                        </DialogClose>
+                        <Button 
+                            type="submit"
+                            disabled={isLoading}
+                            className="bg-gradient-to-r from-blue-600 to-blue-500 text-white px-6 
+                                     hover:from-blue-700 hover:to-blue-600 transition-all duration-300
+                                     disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {isLoading ? (
+                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            ) : (
+                                "Simpan Layanan"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     )
 }
 
